@@ -1,4 +1,4 @@
-# Advent of Code 2025
+# Advent of Code 2026
 
 This repository contains my solutions for the [Advent of Code 2026](https://adventofcode.com/2026) event.
 
