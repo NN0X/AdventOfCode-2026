@@ -3,12 +3,12 @@
 
                  0      context-switches:u               #      0,0 cs/sec  cs_per_second     
                  0      cpu-migrations:u                 #      0,0 migrations/sec  migrations_per_second
-               141      page-faults:u                    #  88229,7 faults/sec  page_faults_per_second  ( +-  0,28% )
-              1,60 msec task-clock:u                     #      nan CPUs  CPUs_utilized         ( +- 32,45% )
-            10 513      branch-misses:u                  #      2,0 %  branch_miss_rate         ( +- 30,34% )  (59,76%)
-           531 335      branches:u                       #    332,5 M/sec  branch_frequency     ( +- 24,63% )
-         1 780 419      cpu-cycles:u                     #      1,1 GHz  cycles_frequency       ( +-  9,19% )
-         3 947 828      instructions:u                   #      1,9 instructions  insn_per_cycle  ( +- 27,64% )  (40,24%)
+               141      page-faults:u                    # 145446,6 faults/sec  page_faults_per_second  ( +-  0,17% )
+              0,97 msec task-clock:u                     #      nan CPUs  CPUs_utilized         ( +-  4,73% )
+            10 707      branch-misses:u                  #      3,6 %  branch_miss_rate         ( +- 24,55% )  (45,58%)
+           704 740      branches:u                       #    727,0 M/sec  branch_frequency     ( +-  0,07% )
+         2 031 088      cpu-cycles:u                     #      2,1 GHz  cycles_frequency       ( +-  3,13% )
+         5 990 471      instructions:u                   #      2,1 instructions  insn_per_cycle  ( +-  7,24% )  (54,42%)
 
-       0,001826913 +- 0,000587029 seconds time elapsed  ( +- 32,13% )
+       0,001114142 +- 0,000048738 seconds time elapsed  ( +-  4,37% )
 
