@@ -4,78 +4,74 @@
 #include <cstdint>
 #include <algorithm>
 #include <set>
+#include <vector>
 
-std::string plain(const char a, const char b, const std::string& dsy)
+// this code is an abomination, but I just couldn't today
+
+using Func = std::string(*)(const std::string&, const std::string&);
+
+struct FuncPas
 {
-        (void)b;
+        Func fn;
+        std::string button;
+        std::string operator()(const std::string& dsy) const { return fn(button, dsy); }
+};
 
-        return 0;
+std::string plain(const std::string& op_tok, const std::string& dsy)
+{
+        return std::to_string(std::stoull(dsy + op_tok[1]));
 }
 
-std::string mul(const char a, const char b, const std::string& dsy)
+std::string mul(const std::string& op_tok, const std::string& dsy)
 {
-        (void)b;
-
-        return 0;
+        return std::to_string(std::stoull(dsy) * std::stoull(op_tok.substr(2, 1)));
 }
 
-std::string div(const char a, const char b, const std::string& dsy)
+std::string div(const std::string& op_tok, const std::string& dsy)
 {
-        (void)b;
-
-        return 0;
+        return std::to_string(std::stoull(dsy) / std::stoull(op_tok.substr(2, 1)));
 }
 
-std::string rep(const char a, const char b, const std::string& dsy)
+std::string rep(const std::string& op_tok, const std::string& dsy)
 {
-        return 0;
+        std::string cpy = std::string(dsy);
+        std::replace(cpy.begin(), cpy.end(), op_tok[1], op_tok[4]);
+        return std::to_string(std::stoull(cpy));
 }
 
-std::string oct(const char a, const char b, const std::string& dsy)
+std::string oct(const std::string& op_tok, const std::string& dsy)
 {
-        (void)a; (void)b;
+        (void)op_tok;
 
-        return 0;
+        uint64_t n = std::stoull(dsy);
+        std::string cpy = "";
+        do {
+                cpy.insert(cpy.begin(), '0' + n % 8);
+                n /= 8;
+        } while (n);
+
+        return cpy;
 }
 
-std::string bksp(const char a, const char b, const std::string& dsy)
+std::string back(const std::string& op_tok, const std::string& dsy)
 {
-        (void)a; (void)b;
+        (void)op_tok;
 
-        return 0;
+        return dsy.size() == 1 ? "0" : dsy.substr(0, dsy.size() - 1);
 }
 
-using Func = std::string(*)(const char, const char, const std::string&);
 constexpr Func map[128] = {
         ['['] = plain,
         ['*'] = mul,
         ['/'] = div,
         ['>'] = rep,
         ['c'] = oct,
-        ['s'] = bksp,
+        ['s'] = back,
 };
 
-uint64_t compute_ops(const std::string& ops, const char a, const char b)
+size_t parse_buttons(std::vector<FuncPas>& ops_arr, const std::string& line)
 {
-        std::string dsy = "";
-
-        for (char c : ops)
-        {
-                dsy = map[c](a, b, dsy);
-        }
-
-        return std::stoi(dsy);
-}
-
-int main(void)
-{
-        //std::ifstream file("../inputs/day5.txt");
-        std::ifstream file("test.txt");
-        std::string line;
-        std::getline(file, line);
-
-        std::string ops_arr;
-        ops_arr.reserve(100);
+        size_t num_buttons = 1;
 
         std::string button;
         size_t prev_pos = 0;
@@ -85,18 +81,94 @@ int main(void)
                 button = line.substr(prev_pos, pos - prev_pos);
                 prev_pos = pos + 1;
                 pos = line.find(' ', prev_pos);
-                ops_arr += button[button.size() - 3];
+                const char op = button[button.size() - 3];
+                ops_arr.push_back({map[op], button});
+                num_buttons++;
         }
+
         button = line.substr(prev_pos, pos - prev_pos);
-        ops_arr += button[button.size() - 3];
-        std::sort(ops_arr.begin(), ops_arr.end());
+        const char op = button[button.size() - 3];
+        ops_arr.push_back({map[op], button});
 
+        return num_buttons;
+}
 
-        std::set<uint64_t> sums;
-        do
+uint64_t count_limited(const std::vector<FuncPas>& ops_arr, const uint8_t limit)
+{
+        std::set<uint64_t> sums = {0};
+        std::set<std::string> dsys = {"0"};
+        for (int press = 0; press < limit; press++)
         {
-                sums.insert(compute_ops(ops_arr));
-        } while (std::next_permutation(ops_arr.begin(), ops_arr.end()));
+                std::set<std::string> next;
+                for (const std::string& dsy : dsys)
+                {
+                        for (const FuncPas& op : ops_arr)
+                        {
+                                next.insert(op(dsy));
+                        }
+                }
+                for (const std::string& dsy : next)
+                {
+                        sums.insert(std::stoull(dsy));
+                }
+                dsys = next;
+        }
+
+        uint64_t total = 0;
+        for (uint64_t sum : sums)
+        {
+                total+=sum;
+        }
+
+        return total;
+}
+
+uint64_t count_unlimited_up_to(const std::vector<FuncPas>& ops_arr, const uint8_t up_to)
+{
+        std::set<uint64_t> sums = {0};
+        std::set<std::string> dsys = {"0"};
+        while (!dsys.empty())
+        {
+                std::set<std::string> next;
+                for (const std::string& dsy : dsys)
+                {
+                        for (const FuncPas& op : ops_arr)
+                        {
+                                std::string res = op(dsy);
+                                if (res.size() > up_to)
+                                {
+                                        continue;
+                                }
+                                if (sums.insert(std::stoull(res)).second)
+                                {
+                                        next.insert(res);
+                                }
+                        }
+                }
+                dsys = next;
+        }
+
+        uint64_t total = 0;
+        for (uint64_t sum : sums)
+        {
+                total+=sum;
+        }
+
+        return total;
+}
+
+int main(void)
+{
+        std::ifstream file("../inputs/day5.txt");
+
+        std::string line;
+        std::getline(file, line);
+
+        std::vector<FuncPas> ops_arr;
+        ops_arr.reserve(100);
+        size_t num_buttons = parse_buttons(ops_arr, line);
+
+        std::cout << count_limited(ops_arr, 3) << '\n' << count_unlimited_up_to(ops_arr, 4);
 
         return 0;
 }
