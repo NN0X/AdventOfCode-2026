@@ -2,57 +2,70 @@
 #include <fstream>
 #include <string>
 #include <cstdint>
+#include <algorithm>
+#include <set>
 
-uint64_t plain(const uint8_t a, const uint8_t b, const uint64_t c, uint8_t& n_digits)
-{
-        (void)b;
-
-        n_digits++;
-        return 0;
-}
-
-uint64_t mul(const uint8_t a, const uint8_t b, const uint64_t c, uint8_t& n_digits)
+std::string plain(const char a, const char b, const std::string& dsy)
 {
         (void)b;
 
         return 0;
 }
 
-uint64_t div(const uint8_t a, const uint8_t b, const uint64_t c, uint8_t& n_digits)
+std::string mul(const char a, const char b, const std::string& dsy)
 {
         (void)b;
 
         return 0;
 }
 
-uint64_t rep(const uint8_t a, const uint8_t b, const uint64_t c, uint8_t& n_digits)
+std::string div(const char a, const char b, const std::string& dsy)
+{
+        (void)b;
+
+        return 0;
+}
+
+std::string rep(const char a, const char b, const std::string& dsy)
 {
         return 0;
 }
 
-uint64_t oct(const uint8_t a, const uint8_t b, const uint64_t c, uint8_t& n_digits)
+std::string oct(const char a, const char b, const std::string& dsy)
 {
         (void)a; (void)b;
 
         return 0;
 }
 
-uint64_t bksp(const uint8_t a, const uint8_t b, const uint64_t c, uint8_t& n_digits)
+std::string bksp(const char a, const char b, const std::string& dsy)
 {
-        (void)a; (void)b; (void)n_digits;
+        (void)a; (void)b;
 
         return 0;
 }
 
-using Func = uint64_t(*)(const uint8_t, const uint8_t, const uint64_t, uint8_t&);
+using Func = std::string(*)(const char, const char, const std::string&);
 constexpr Func map[128] = {
         ['['] = plain,
         ['*'] = mul,
         ['/'] = div,
         ['>'] = rep,
-        ['t'] = oct,
-        ['p'] = bksp,
+        ['c'] = oct,
+        ['s'] = bksp,
 };
+
+uint64_t compute_ops(const std::string& ops, const char a, const char b)
+{
+        std::string dsy = "";
+
+        for (char c : ops)
+        {
+                dsy = map[c](a, b, dsy);
+        }
+
+        return std::stoi(dsy);
+}
 
 int main(void)
 {
@@ -61,19 +74,29 @@ int main(void)
         std::string line;
         std::getline(file, line);
 
+        std::string ops_arr;
+        ops_arr.reserve(100);
+
         std::string button;
         size_t prev_pos = 0;
         size_t pos = line.find(' ');
         while (pos != std::string::npos)
         {
                 button = line.substr(prev_pos, pos - prev_pos);
-                std::cout << button << '\n';
                 prev_pos = pos + 1;
                 pos = line.find(' ', prev_pos);
-                // TODO: push to array of ops
+                ops_arr += button[button.size() - 3];
         }
         button = line.substr(prev_pos, pos - prev_pos);
-        std::cout << button;
+        ops_arr += button[button.size() - 3];
+        std::sort(ops_arr.begin(), ops_arr.end());
+
+
+        std::set<uint64_t> sums;
+        do
+        {
+                sums.insert(compute_ops(ops_arr));
+        } while (std::next_permutation(ops_arr.begin(), ops_arr.end()));
 
         return 0;
 }
