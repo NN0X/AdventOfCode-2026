@@ -1,0 +1,14 @@
+
+ Performance counter stats for './main' (5 runs):
+
+                 0      context-switches:u               #      0,0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0,0 migrations/sec  migrations_per_second
+             1 379      page-faults:u                    #   6418,1 faults/sec  page_faults_per_second  ( +-  0,04% )
+            214,86 msec task-clock:u                     #      nan CPUs  CPUs_utilized         ( +-  0,20% )
+        22 808 337      branch-misses:u                  #     12,3 %  branch_miss_rate         ( +-  0,19% )  (49,67%)
+       185 072 118      branches:u                       #    861,4 M/sec  branch_frequency     ( +-  0,09% )  (49,73%)
+       840 039 690      cpu-cycles:u                     #      3,9 GHz  cycles_frequency       ( +-  0,12% )  (50,20%)
+       890 115 717      instructions:u                   #      1,1 instructions  insn_per_cycle  ( +-  0,14% )  (50,33%)
+
+       0,215193601 +- 0,000460238 seconds time elapsed  ( +-  0,21% )
+
