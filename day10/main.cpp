@@ -7,6 +7,7 @@
 #include <numeric>
 #include <limits>
 #include <cstdint>
+#include <unordered_map>
 
 enum Types : uint8_t
 {
@@ -33,7 +34,17 @@ struct Position
 {
         uint8_t y;
         uint8_t x;
+
+        bool operator==(const Position&) const = default;
 };
+
+struct Direction
+{
+        int8_t y;
+        int8_t x;
+};
+
+constexpr std::array<Direction, 4> DIRECTIONS = {{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
 
 using Region = std::vector<std::vector<Types>>;
 using Regions = std::array<Region, REGION_COUNT>;
@@ -47,6 +58,37 @@ struct Network
         Connections connections;
         Positions robots;
         Positions shelters;
+};
+
+struct PositionsHash
+{
+        size_t operator()(const Positions& positions) const
+        {
+                size_t hash = 0;
+                for (const Position& position : positions)
+                {
+                        hash = hash * 65537 + (position.y << 8 | position.x);
+                }
+
+                return hash;
+        }
+};
+
+struct Candidate
+{
+        uint32_t priority;
+        uint32_t remaining;
+        Positions robots;
+
+        bool operator>(const Candidate& other) const
+        {
+                if (priority != other.priority)
+                {
+                        return priority > other.priority;
+                }
+
+                return remaining > other.remaining;
+        }
 };
 
 struct Matching
@@ -258,6 +300,102 @@ uint64_t best_assignment(const Distances& distances, uint16_t shelter_count)
         return cost;
 }
 
+Positions move(const Region& region, const Positions& robots, Direction direction)
+{
+        Positions moved = robots;
+        for (Position& robot : moved)
+        {
+                const uint8_t y = robot.y + direction.y;
+                const uint8_t x = robot.x + direction.x;
+                if (region[y][x] != CRYSTAL)
+                {
+                        robot = {y, x};
+                }
+        }
+
+        return moved;
+}
+
+Steps shelter_distances(const Region& region, const Positions& shelters)
+{
+        Steps steps(region.size(), std::vector<uint32_t>(region[0].size(), UNVISITED));
+        std::queue<Position> queue;
+
+        for (const Position& shelter : shelters)
+        {
+                steps[shelter.y][shelter.x] = 0;
+                queue.push(shelter);
+        }
+
+        while (!queue.empty())
+        {
+                const Position cell = queue.front();
+                queue.pop();
+
+                for (const Direction& direction : DIRECTIONS)
+                {
+                        const uint8_t y = cell.y + direction.y;
+                        const uint8_t x = cell.x + direction.x;
+                        if (region[y][x] == CRYSTAL || steps[y][x] != UNVISITED)
+                        {
+                                continue;
+                        }
+
+                        steps[y][x] = steps[cell.y][cell.x] + 1;
+                        queue.push({y, x});
+                }
+        }
+
+        return steps;
+}
+
+uint32_t estimate(const Steps& distances, const Positions& robots)
+{
+        uint32_t longest = 0;
+        for (const Position& robot : robots)
+        {
+                longest = std::max(longest, distances[robot.y][robot.x]);
+        }
+
+        return longest;
+}
+
+uint32_t shared_path_length(const Region& region, const Network& network)
+{
+        const Steps distances = shelter_distances(region, network.shelters);
+        const uint32_t start_remaining = estimate(distances, network.robots);
+
+        std::unordered_map<Positions, uint32_t, PositionsHash> costs = {{network.robots, 0}};
+        std::priority_queue<Candidate, std::vector<Candidate>, std::greater<>> queue;
+        queue.push({start_remaining, start_remaining, network.robots});
+        while (!queue.empty())
+        {
+                const Candidate candidate = queue.top();
+                queue.pop();
+
+                const uint32_t cost = costs[candidate.robots];
+                if (candidate.remaining == 0)
+                {
+                        return cost;
+                }
+
+                for (const Direction& direction : DIRECTIONS)
+                {
+                        Positions next = move(region, candidate.robots, direction);
+                        if (costs.contains(next) && costs[next] <= cost + 1)
+                        {
+                                continue;
+                        }
+
+                        const uint32_t remaining = estimate(distances, next);
+                        costs[next] = cost + 1;
+                        queue.push({cost + 1 + remaining, remaining, std::move(next)});
+                }
+        }
+
+        return UNVISITED;
+}
+
 int main(void)
 {
         std::ifstream file("../inputs/day10.txt");
@@ -309,6 +447,16 @@ int main(void)
         }
 
         std::cout << product << '\n';
+
+        uint64_t shared_product = 1;
+        i_region = 0;
+        for (const Network& network : networks)
+        {
+                shared_product *= shared_path_length(regions[i_region], network);
+                i_region++;
+        }
+
+        std::cout << shared_product << '\n';
 
         return 0;
 }
